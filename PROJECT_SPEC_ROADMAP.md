@@ -59,10 +59,10 @@
 - **Commit message chuẩn:** `chore(week-2): init solution architecture and docker-compose for rabbitmq & database`
 
 ### Tuần 3 (Commit 2): Thiết kế Database & Entity Framework Core
-- [ ] Cài đặt NuGet packages cho EF Core trong `DocumentService.API`.
-- [ ] Tạo Models `Document`, `ApprovalHistory` và Enum `DocumentStatus` (`Draft`, `Submitted`, `Approved`, `Rejected`).
-- [ ] Cấu hình `AppDbContext` và chuỗi kết nối trong `appsettings.json`.
-- [ ] Tạo và chạy EF Core Migration khởi tạo bảng trong Database.
+- [x] Cài đặt NuGet packages cho EF Core trong `DocumentService.API`.
+- [x] Tạo Models `Document`, `ApprovalHistory` và Enum `DocumentStatus` (`Draft`, `Submitted`, `Approved`, `Rejected`).
+- [x] Cấu hình `AppDbContext` và chuỗi kết nối trong `appsettings.json`.
+- [x] Tạo và chạy EF Core Migration khởi tạo bảng trong Database.
 - **Commit message chuẩn:** `feat(week-3): setup ef core dbcontext, entities, and initial database migration`
 
 ### Tuần 4 (Commit 3): API Tạo & Tra cứu tài liệu
