@@ -1,6 +1,20 @@
 @DocumentService.API_HostAddress = http://localhost:5290
 
-GET {{DocumentService.API_HostAddress}}/weatherforecast/
+### Create a new document (Draft + Created history)
+POST {{DocumentService.API_HostAddress}}/api/documents
+Content-Type: application/json
+
+{
+  "title": "De xuat ngan sach Q4",
+  "content": "Noi dung chi tiet de xuat ngan sach...",
+  "createdBy": "user_01",
+  "approverId": "manager_01"
+}
+
+### Get all documents (with optional filters: status, approverId, createdBy)
+GET {{DocumentService.API_HostAddress}}/api/documents?status=Draft&approverId=manager_01&createdBy=user_01
 Accept: application/json
 
-###
+### Get document detail by id (with ApprovalHistories sorted by Timestamp)
+GET {{DocumentService.API_HostAddress}}/api/documents/{{documentId}}
+Accept: application/json

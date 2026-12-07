@@ -1,5 +1,8 @@
+using System.Text.Json.Serialization;
+
 namespace DocumentService.API.Entities;
 
+[JsonConverter(typeof(JsonStringEnumConverter))]
 public enum DocumentStatus
 {
     Draft = 0,

@@ -66,9 +66,9 @@
 - **Commit message chuẩn:** `feat(week-3): setup ef core dbcontext, entities, and initial database migration`
 
 ### Tuần 4 (Commit 3): API Tạo & Tra cứu tài liệu
-- [ ] Tạo các DTOs (Request/Response) cho việc tạo và xem tài liệu.
-- [ ] Xây dựng `DocumentsController` với 3 API đầu tiên: `POST /api/documents`, `GET /api/documents` (có lọc theo `status` và `approverId`), `GET /api/documents/{id}` (kèm `ApprovalHistories`).
-- [ ] Tự động ghi nhận lịch sử `Created` khi tạo mới tài liệu.
+- [x] Tạo các DTOs (Request/Response) cho việc tạo và xem tài liệu.
+- [x] Xây dựng `DocumentsController` với 3 API đầu tiên: `POST /api/documents`, `GET /api/documents` (có lọc theo `status` và `approverId`), `GET /api/documents/{id}` (kèm `ApprovalHistories`).
+- [x] Tự động ghi nhận lịch sử `Created` khi tạo mới tài liệu.
 - **Commit message chuẩn:** `feat(week-4): implement document creation and query endpoints with history tracking`
 
 ### Tuần 5 (Commit 4): Xử lý luồng phê duyệt (State Machine)
