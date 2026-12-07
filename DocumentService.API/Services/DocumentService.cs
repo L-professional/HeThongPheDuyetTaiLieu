@@ -149,8 +149,9 @@ public class DocumentService : IDocumentService
         else
         {
             _logger.LogInformation(
-                "Retrieved document {DocumentId} with {HistoryCount} approval history record(s)",
+                "Retrieved document {DocumentId} with status {Status} and {HistoryCount} approval history record(s)",
                 id,
+                document.Status,
                 document.ApprovalHistories.Count);
         }
 
