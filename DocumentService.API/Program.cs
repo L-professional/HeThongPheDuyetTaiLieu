@@ -1,5 +1,6 @@
 using System.Text.Json.Serialization;
 using DocumentService.API.Data;
+using DocumentService.API.Endpoints;
 using DocumentService.API.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.OpenApi.Any;
@@ -7,14 +8,11 @@ using Microsoft.OpenApi.Models;
 
 var builder = WebApplication.CreateBuilder(args);
 
-// Add services to the container.
+builder.Services.ConfigureHttpJsonOptions(options =>
+{
+    options.SerializerOptions.Converters.Add(new JsonStringEnumConverter());
+});
 
-builder.Services.AddControllers()
-    .AddJsonOptions(options =>
-    {
-        options.JsonSerializerOptions.Converters.Add(new JsonStringEnumConverter());
-    });
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddOpenApi(options =>
 {
@@ -40,7 +38,6 @@ builder.Services.AddScoped<IDocumentService, DocumentService.API.Services.Docume
 
 var app = builder.Build();
 
-// Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
@@ -75,8 +72,6 @@ if (app.Environment.IsDevelopment())
 
 app.UseHttpsRedirection();
 
-app.UseAuthorization();
-
-app.MapControllers();
+app.MapDocumentEndpoints();
 
 app.Run();

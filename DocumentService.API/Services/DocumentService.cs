@@ -8,10 +8,12 @@ namespace DocumentService.API.Services;
 public class DocumentService : IDocumentService
 {
     private readonly AppDbContext _dbContext;
+    private readonly ILogger<DocumentService> _logger;
 
-    public DocumentService(AppDbContext dbContext)
+    public DocumentService(AppDbContext dbContext, ILogger<DocumentService> logger)
     {
         _dbContext = dbContext;
+        _logger = logger;
     }
 
     public async Task<DocumentResponse> CreateDocumentAsync(
@@ -48,6 +50,13 @@ public class DocumentService : IDocumentService
         _dbContext.Documents.Add(document);
         await _dbContext.SaveChangesAsync(cancellationToken);
 
+        _logger.LogInformation(
+            "Created document {DocumentId} with status {Status} by {CreatedBy} for approver {ApproverId}",
+            document.Id,
+            document.Status,
+            document.CreatedBy,
+            document.ApproverId);
+
         return MapToDocumentResponse(document);
     }
 
@@ -76,7 +85,7 @@ public class DocumentService : IDocumentService
             query = query.Where(d => d.CreatedBy == trimmedCreatedBy);
         }
 
-        return await query
+        var results = await query
             .OrderByDescending(d => d.CreatedAt)
             .Select(d => new DocumentResponse
             {
@@ -90,13 +99,22 @@ public class DocumentService : IDocumentService
                 UpdatedAt = d.UpdatedAt
             })
             .ToListAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Queried documents (Status={Status}, ApproverId={ApproverId}, CreatedBy={CreatedBy}) -> {Count} item(s)",
+            status,
+            approverId,
+            createdBy,
+            results.Count);
+
+        return results;
     }
 
     public async Task<DocumentDetailResponse?> GetDocumentByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default)
     {
-        return await _dbContext.Documents
+        var document = await _dbContext.Documents
             .AsNoTracking()
             .Where(d => d.Id == id)
             .Select(d => new DocumentDetailResponse
@@ -123,6 +141,20 @@ public class DocumentService : IDocumentService
                     .ToList()
             })
             .FirstOrDefaultAsync(cancellationToken);
+
+        if (document is null)
+        {
+            _logger.LogWarning("Document {DocumentId} was not found", id);
+        }
+        else
+        {
+            _logger.LogInformation(
+                "Retrieved document {DocumentId} with {HistoryCount} approval history record(s)",
+                id,
+                document.ApprovalHistories.Count);
+        }
+
+        return document;
     }
 
     private static DocumentResponse MapToDocumentResponse(Document document)
