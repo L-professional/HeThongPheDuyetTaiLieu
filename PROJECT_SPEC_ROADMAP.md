@@ -83,9 +83,9 @@
 - **Commit message chuẩn:** `feat(week-5): implement state transitions for submit, approve, and reject workflows`
 
 ### Tuần 6 (Commit 5): Tích hợp RabbitMQ Publisher & Durable/Retry Config
-- [ ] Định nghĩa các Event records/classes trong `Shared.Contracts`: `DocumentSubmittedEvent`, `DocumentApprovedEvent`, `DocumentRejectedEvent`.
-- [ ] Cài đặt và cấu hình `MassTransit.RabbitMQ` trong `DocumentService.API`; tách cấu hình RabbitMQ (Host, VirtualHost, Username, Password) qua biến môi trường / `appsettings.json` (không hardcode `localhost`).
-- [ ] Cấu hình Message Persistence / Durable Queue và Publish sự kiện lên RabbitMQ kèm `ILogger` ngay sau khi lưu thay đổi trạng thái vào Database thành công.
+- [x] Định nghĩa các Event records/classes trong `Shared.Contracts`: `DocumentSubmittedEvent`, `DocumentApprovedEvent`, `DocumentRejectedEvent`.
+- [x] Cài đặt và cấu hình `MassTransit.RabbitMQ` trong `DocumentService.API`; tách cấu hình RabbitMQ (Host, VirtualHost, Username, Password) qua biến môi trường / `appsettings.json` (không hardcode `localhost`).
+- [x] Cấu hình Message Persistence / Durable Queue và Publish sự kiện lên RabbitMQ kèm `ILogger` ngay sau khi lưu thay đổi trạng thái vào Database thành công.
 - **Commit message chuẩn:** `feat(week-6): integrate rabbitmq publisher to emit events on document status change`
 
 ### Tuần 7 (Commit 6): Xây dựng Notification Service (Minimal API + RabbitMQ Consumer + Retry)

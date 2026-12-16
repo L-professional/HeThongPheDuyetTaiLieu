@@ -1,18 +1,27 @@
 using DocumentService.API.Data;
 using DocumentService.API.DTOs;
 using DocumentService.API.Entities;
+using MassTransit;
 using Microsoft.EntityFrameworkCore;
+using Shared.Contracts.Events;
 
 namespace DocumentService.API.Services;
 
 public class DocumentService : IDocumentService
 {
+    private const int MaxPublishRetryAttempts = 3;
+
     private readonly AppDbContext _dbContext;
+    private readonly IPublishEndpoint _publishEndpoint;
     private readonly ILogger<DocumentService> _logger;
 
-    public DocumentService(AppDbContext dbContext, ILogger<DocumentService> logger)
+    public DocumentService(
+        AppDbContext dbContext,
+        IPublishEndpoint publishEndpoint,
+        ILogger<DocumentService> logger)
     {
         _dbContext = dbContext;
+        _publishEndpoint = publishEndpoint;
         _logger = logger;
     }
 
@@ -172,6 +181,16 @@ public class DocumentService : IDocumentService
             comment: request?.Comment,
             defaultActorSelector: doc => doc.CreatedBy,
             requireComment: false,
+            eventFactory: (doc, timestamp, comment, correlationId) => new DocumentSubmittedEvent
+            {
+                CorrelationId = correlationId,
+                DocumentId = doc.Id,
+                Title = doc.Title,
+                CreatedBy = doc.CreatedBy,
+                ApproverId = doc.ApproverId,
+                SubmittedAt = timestamp,
+                Comment = comment
+            },
             cancellationToken: cancellationToken);
     }
 
@@ -189,6 +208,16 @@ public class DocumentService : IDocumentService
             comment: request?.Comment,
             defaultActorSelector: doc => doc.ApproverId,
             requireComment: false,
+            eventFactory: (doc, timestamp, comment, correlationId) => new DocumentApprovedEvent
+            {
+                CorrelationId = correlationId,
+                DocumentId = doc.Id,
+                Title = doc.Title,
+                CreatedBy = doc.CreatedBy,
+                ApproverId = doc.ApproverId,
+                ApprovedAt = timestamp,
+                Comment = comment
+            },
             cancellationToken: cancellationToken);
     }
 
@@ -206,6 +235,16 @@ public class DocumentService : IDocumentService
             comment: request.Comment,
             defaultActorSelector: doc => doc.ApproverId,
             requireComment: true,
+            eventFactory: (doc, timestamp, comment, correlationId) => new DocumentRejectedEvent
+            {
+                CorrelationId = correlationId,
+                DocumentId = doc.Id,
+                Title = doc.Title,
+                CreatedBy = doc.CreatedBy,
+                ApproverId = doc.ApproverId,
+                RejectedAt = timestamp,
+                Comment = comment ?? string.Empty
+            },
             cancellationToken: cancellationToken);
     }
 
@@ -218,6 +257,7 @@ public class DocumentService : IDocumentService
         string? comment,
         Func<Document, string> defaultActorSelector,
         bool requireComment,
+        Func<Document, DateTime, string?, Guid, object> eventFactory,
         CancellationToken cancellationToken)
     {
         if (requireComment && string.IsNullOrWhiteSpace(comment))
@@ -289,8 +329,64 @@ public class DocumentService : IDocumentService
             resolvedActorId,
             action);
 
+        var correlationId = Guid.NewGuid();
+        var integrationEvent = eventFactory(document, now, normalizedComment, correlationId);
+        await PublishEventWithRetryAsync(integrationEvent, document, correlationId, cancellationToken);
+
         var updatedDocument = await GetDocumentByIdAsync(document.Id, cancellationToken);
         return DocumentTransitionResult.Success(updatedDocument!);
+    }
+
+    private async Task PublishEventWithRetryAsync(
+        object integrationEvent,
+        Document document,
+        Guid correlationId,
+        CancellationToken cancellationToken)
+    {
+        var eventType = integrationEvent.GetType();
+        var eventName = eventType.Name;
+
+        _logger.LogInformation(
+            "Publishing {EventName} for Document {DocumentId} (CreatedBy={CreatedBy}, ApproverId={ApproverId}, CorrelationId={CorrelationId})",
+            eventName,
+            document.Id,
+            document.CreatedBy,
+            document.ApproverId,
+            correlationId);
+
+        for (var attempt = 1; attempt <= MaxPublishRetryAttempts; attempt++)
+        {
+            try
+            {
+                await _publishEndpoint.Publish(integrationEvent, eventType, ctx =>
+                {
+                    ctx.CorrelationId = correlationId;
+                    ctx.Durable = true;
+                }, cancellationToken);
+
+                _logger.LogInformation(
+                    "Successfully published {EventName} for Document {DocumentId} (CreatedBy={CreatedBy}, ApproverId={ApproverId}, CorrelationId={CorrelationId})",
+                    eventName,
+                    document.Id,
+                    document.CreatedBy,
+                    document.ApproverId,
+                    correlationId);
+                return;
+            }
+            catch (Exception ex) when (attempt < MaxPublishRetryAttempts && !cancellationToken.IsCancellationRequested)
+            {
+                var delay = TimeSpan.FromSeconds(attempt);
+                _logger.LogWarning(
+                    ex,
+                    "Attempt {Attempt}/{MaxAttempts} failed publishing {EventName} for Document {DocumentId}. Retrying in {DelaySeconds}s...",
+                    attempt,
+                    MaxPublishRetryAttempts,
+                    eventName,
+                    document.Id,
+                    delay.TotalSeconds);
+                await Task.Delay(delay, cancellationToken);
+            }
+        }
     }
 
     private static DocumentResponse MapToDocumentResponse(Document document)
