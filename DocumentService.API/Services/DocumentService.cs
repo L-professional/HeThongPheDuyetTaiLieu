@@ -158,6 +158,141 @@ public class DocumentService : IDocumentService
         return document;
     }
 
+    public Task<DocumentTransitionResult> SubmitDocumentAsync(
+        Guid id,
+        SubmitDocumentRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        return TransitionDocumentStatusAsync(
+            id: id,
+            expectedCurrentStatus: DocumentStatus.Draft,
+            targetStatus: DocumentStatus.Submitted,
+            action: "Submitted",
+            actorId: request?.ActorId,
+            comment: request?.Comment,
+            defaultActorSelector: doc => doc.CreatedBy,
+            requireComment: false,
+            cancellationToken: cancellationToken);
+    }
+
+    public Task<DocumentTransitionResult> ApproveDocumentAsync(
+        Guid id,
+        ApproveDocumentRequest? request,
+        CancellationToken cancellationToken = default)
+    {
+        return TransitionDocumentStatusAsync(
+            id: id,
+            expectedCurrentStatus: DocumentStatus.Submitted,
+            targetStatus: DocumentStatus.Approved,
+            action: "Approved",
+            actorId: request?.ActorId,
+            comment: request?.Comment,
+            defaultActorSelector: doc => doc.ApproverId,
+            requireComment: false,
+            cancellationToken: cancellationToken);
+    }
+
+    public Task<DocumentTransitionResult> RejectDocumentAsync(
+        Guid id,
+        RejectDocumentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        return TransitionDocumentStatusAsync(
+            id: id,
+            expectedCurrentStatus: DocumentStatus.Submitted,
+            targetStatus: DocumentStatus.Rejected,
+            action: "Rejected",
+            actorId: request.ActorId,
+            comment: request.Comment,
+            defaultActorSelector: doc => doc.ApproverId,
+            requireComment: true,
+            cancellationToken: cancellationToken);
+    }
+
+    private async Task<DocumentTransitionResult> TransitionDocumentStatusAsync(
+        Guid id,
+        DocumentStatus expectedCurrentStatus,
+        DocumentStatus targetStatus,
+        string action,
+        string? actorId,
+        string? comment,
+        Func<Document, string> defaultActorSelector,
+        bool requireComment,
+        CancellationToken cancellationToken)
+    {
+        if (requireComment && string.IsNullOrWhiteSpace(comment))
+        {
+            _logger.LogWarning(
+                "Rejected transition {Action} for document {DocumentId}: comment is required",
+                action,
+                id);
+            return DocumentTransitionResult.BadRequest(
+                "Comment (rejection reason) is required when rejecting a document.");
+        }
+
+        var document = await _dbContext.Documents
+            .FirstOrDefaultAsync(d => d.Id == id, cancellationToken);
+
+        if (document is null)
+        {
+            _logger.LogWarning(
+                "Cannot perform {Action} on document {DocumentId}: document was not found",
+                action,
+                id);
+            return DocumentTransitionResult.NotFound($"Document with ID '{id}' was not found.");
+        }
+
+        if (document.Status != expectedCurrentStatus)
+        {
+            _logger.LogWarning(
+                "Invalid state transition for document {DocumentId}: attempted {Action} from {CurrentStatus}, expected {ExpectedStatus} (ActorId={ActorId})",
+                document.Id,
+                action,
+                document.Status,
+                expectedCurrentStatus,
+                actorId);
+
+            return DocumentTransitionResult.BadRequest(
+                $"Cannot perform '{action}' on document '{document.Id}' when status is '{document.Status}'. Expected status: '{expectedCurrentStatus}'.");
+        }
+
+        var previousStatus = document.Status;
+        var now = DateTime.UtcNow;
+        var resolvedActorId = string.IsNullOrWhiteSpace(actorId)
+            ? defaultActorSelector(document)
+            : actorId.Trim();
+        var normalizedComment = string.IsNullOrWhiteSpace(comment)
+            ? null
+            : comment.Trim();
+
+        document.Status = targetStatus;
+        document.UpdatedAt = now;
+
+        var history = new ApprovalHistory
+        {
+            Id = Guid.NewGuid(),
+            DocumentId = document.Id,
+            Action = action,
+            ActorId = resolvedActorId,
+            Comment = normalizedComment,
+            Timestamp = now
+        };
+
+        _dbContext.ApprovalHistories.Add(history);
+        await _dbContext.SaveChangesAsync(cancellationToken);
+
+        _logger.LogInformation(
+            "Document {DocumentId} transitioned from {OldStatus} to {NewStatus} by {ActorId} (Action={Action})",
+            document.Id,
+            previousStatus,
+            document.Status,
+            resolvedActorId,
+            action);
+
+        var updatedDocument = await GetDocumentByIdAsync(document.Id, cancellationToken);
+        return DocumentTransitionResult.Success(updatedDocument!);
+    }
+
     private static DocumentResponse MapToDocumentResponse(Document document)
     {
         return new DocumentResponse

@@ -77,9 +77,9 @@
 - **Commit chuẩn hóa:** `refactor(week-4): upgrade to .net 10, migrate to minimal api and align with general guidelines`
 
 ### Tuần 5 (Commit 4): Xử lý luồng phê duyệt (State Machine - Minimal API)
-- [ ] Bổ sung 3 endpoint chuyển trạng thái bằng **Minimal API** (trong `MapDocumentEndpoints()`): `POST /api/documents/{id}/submit`, `POST /api/documents/{id}/approve`, `POST /api/documents/{id}/reject`.
-- [ ] Kiểm tra chặt chẽ điều kiện chuyển trạng thái (State Validation): chỉ `Draft` mới được `Submit`; chỉ `Submitted` mới được `Approve`/`Reject`. Sai luồng trả về `400 Bad Request`.
-- [ ] Cập nhật bảng `ApprovalHistories` tương ứng và ghi `ILogger` chi tiết (kèm `DocumentId`, trạng thái cũ/mới) cho từng bước chuyển trạng thái.
+- [x] Bổ sung 3 endpoint chuyển trạng thái bằng **Minimal API** (trong `MapDocumentEndpoints()`): `POST /api/documents/{id}/submit`, `POST /api/documents/{id}/approve`, `POST /api/documents/{id}/reject`.
+- [x] Kiểm tra chặt chẽ điều kiện chuyển trạng thái (State Validation): chỉ `Draft` mới được `Submit`; chỉ `Submitted` mới được `Approve`/`Reject`. Sai luồng trả về `400 Bad Request`.
+- [x] Cập nhật bảng `ApprovalHistories` tương ứng và ghi `ILogger` chi tiết (kèm `DocumentId`, trạng thái cũ/mới) cho từng bước chuyển trạng thái.
 - **Commit message chuẩn:** `feat(week-5): implement state transitions for submit, approve, and reject workflows`
 
 ### Tuần 6 (Commit 5): Tích hợp RabbitMQ Publisher & Durable/Retry Config

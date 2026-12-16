@@ -18,4 +18,19 @@ public interface IDocumentService
     Task<DocumentDetailResponse?> GetDocumentByIdAsync(
         Guid id,
         CancellationToken cancellationToken = default);
+
+    Task<DocumentTransitionResult> SubmitDocumentAsync(
+        Guid id,
+        SubmitDocumentRequest? request,
+        CancellationToken cancellationToken = default);
+
+    Task<DocumentTransitionResult> ApproveDocumentAsync(
+        Guid id,
+        ApproveDocumentRequest? request,
+        CancellationToken cancellationToken = default);
+
+    Task<DocumentTransitionResult> RejectDocumentAsync(
+        Guid id,
+        RejectDocumentRequest request,
+        CancellationToken cancellationToken = default);
 }

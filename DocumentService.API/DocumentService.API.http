@@ -18,3 +18,30 @@ Accept: application/json
 ### Get document detail by id (with ApprovalHistories sorted by Timestamp)
 GET {{DocumentService.API_HostAddress}}/api/documents/{{documentId}}
 Accept: application/json
+
+### Submit document (Draft -> Submitted)
+POST {{DocumentService.API_HostAddress}}/api/documents/{{documentId}}/submit
+Content-Type: application/json
+
+{
+  "actorId": "user_01",
+  "comment": "Kinh trinh phe duyet"
+}
+
+### Approve document (Submitted -> Approved)
+POST {{DocumentService.API_HostAddress}}/api/documents/{{documentId}}/approve
+Content-Type: application/json
+
+{
+  "actorId": "manager_01",
+  "comment": "Dong y phe duyet"
+}
+
+### Reject document (Submitted -> Rejected, Comment is required)
+POST {{DocumentService.API_HostAddress}}/api/documents/{{documentId}}/reject
+Content-Type: application/json
+
+{
+  "actorId": "manager_01",
+  "comment": "Can bo sung them so lieu chi tiet"
+}
